@@ -879,12 +879,13 @@ class MainActivity : Activity() {
         btnRow.addView(makeStepBtn("0°", null, true))
         btnRow.addView(makeStepBtn("+0.1°", +0.1))
         btnRow.addView(makeStepBtn("+0.5°", +0.5))
-        layout.addView(threshLabel)
-        layout.addView(threshValDisplay)
-        layout.addView(threshRow)
 
         layout.addView(btnRow)
         layout.addView(prevForecastBox)
+
+        layout.addView(threshLabel)
+        layout.addView(threshValDisplay)
+        layout.addView(threshRow)
 
         val sep = View(this).apply {
             setBackgroundColor(Color.parseColor("#334155"))
