@@ -24,6 +24,7 @@ class FrostAlertReceiver : BroadcastReceiver() {
         val notifEnabled = prefs.getBoolean("notif_enabled", false)
         val notifHour = prefs.getInt("notif_hour", 18)
         val notifMin = prefs.getInt("notif_min", 0)
+        val alertThreshold = ((prefs.getFloat("alert_threshold", 2.0f).toDouble() * 10.0).roundToInt() / 10.0)
         val lang = prefs.getString("lang", "fr") ?: "fr"
 
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
@@ -102,8 +103,8 @@ class FrostAlertReceiver : BroadcastReceiver() {
                     }
                     saveForecastSnapshot(context, tomorrowStr, city, snapTime, minRawAbri, minAbri, minPot)
 
-                    if ((notifEnabled && minPot <= 2.0) || isTest) {
-                        sendNotification(context, lang, city, minAbri, minPot, minHour, offset, isTest)
+                    if ((notifEnabled && minPot <= alertThreshold) || isTest) {
+                        sendNotification(context, lang, city, minAbri, minPot, minHour, offset, isTest, alertThreshold)
                     }
                 }
             } catch (_: Exception) {
@@ -176,7 +177,8 @@ class FrostAlertReceiver : BroadcastReceiver() {
             minPot: Double,
             minHour: String,
             offset: Double,
-            isTest: Boolean
+            isTest: Boolean,
+            alertThreshold: Double = 2.0
         ) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -199,7 +201,7 @@ class FrostAlertReceiver : BroadcastReceiver() {
             val title = when {
                 minPot <= -2.5 -> StringsProvider.t(lang, "notif_sev", city)
                 minPot <= 0.0 -> StringsProvider.t(lang, "notif_mod", city)
-                minPot <= 2.0 -> StringsProvider.t(lang, "notif_watch", city)
+                minPot <= alertThreshold -> StringsProvider.t(lang, "notif_watch", city)
                 else -> StringsProvider.t(lang, "notif_test_ok", city)
             }
 

@@ -73,6 +73,7 @@ class MainActivity : Activity() {
     private var notifEnabled = false
     private var notifHour = 18
     private var notifMin = 0
+    private var alertThreshold = 2.0
     private var currentLang = "fr"
 
     data class FavoritePlace(val label: String, val lat: Double, val lon: Double, var offset: Double)
@@ -114,6 +115,7 @@ class MainActivity : Activity() {
         notifEnabled = prefs.getBoolean("notif_enabled", false)
         notifHour = prefs.getInt("notif_hour", 18)
         notifMin = prefs.getInt("notif_min", 0)
+        alertThreshold = ((prefs.getFloat("alert_threshold", 2.0f).toDouble() * 10.0).roundToInt() / 10.0)
         currentLang = prefs.getString("lang", "fr") ?: "fr"
         currentCityName = tr("locating")
         loadFavorites()
@@ -286,6 +288,7 @@ class MainActivity : Activity() {
             .putBoolean("notif_enabled", notifEnabled)
             .putInt("notif_hour", notifHour)
             .putInt("notif_min", notifMin)
+            .putFloat("alert_threshold", alertThreshold.toFloat())
             .putString("lang", currentLang)
             .apply()
         findMatchingFavorite(currentCityName, currentLat, currentLon)?.let {
@@ -584,7 +587,7 @@ class MainActivity : Activity() {
     private fun updateBadgeText() {
         val parts = mutableListOf<String>()
         if (tempOffset != 0.0) parts.add(tr("badge_cal", tempOffset))
-        if (notifEnabled) parts.add(tr("badge_alert", fmtTime(notifHour, notifMin)))
+        if (notifEnabled) { if (alertThreshold != 2.0) parts.add(tr("badge_alert_thresh", fmtTime(notifHour, notifMin), alertThreshold)) else parts.add(tr("badge_alert", fmtTime(notifHour, notifMin))) }
         if (parts.isEmpty()) {
             badgeCalibrationText.visibility = View.GONE
         } else {
@@ -716,6 +719,75 @@ class MainActivity : Activity() {
             prevForecastBox.text = lines.joinToString("\n")
         }
 
+        var workingThresh = alertThreshold
+        val threshLabel = TextView(this).apply {
+            text = StringsProvider.t(workingLang, "alert_thresh_title")
+            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12); bottomMargin = dp(4) }
+        }
+        val threshValDisplay = TextView(this).apply {
+            text = String.format(StringsProvider.getLocale(workingLang), "%+.1f °C", workingThresh)
+            setTextColor(Color.parseColor("#38BDF8"))
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(6))
+        }
+        val btnThreshReset = Button(this).apply {
+            text = StringsProvider.t(workingLang, "alert_thresh_reset")
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#334155"))
+                cornerRadius = dp(6).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f).apply {
+                marginStart = dp(2); marginEnd = dp(2)
+            }
+            setOnClickListener {
+                workingThresh = 2.0
+                threshValDisplay.text = String.format(StringsProvider.getLocale(workingLang), "%+.1f °C", workingThresh)
+            }
+        }
+        val threshRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        }
+        listOf(-1.0, -0.5, 0.0, 0.5, 1.0).forEach { step ->
+            if (step == 0.0) {
+                threshRow.addView(btnThreshReset)
+            } else {
+                val b = Button(this).apply {
+                    text = String.format(Locale.US, "%+.1f°", step)
+                    textSize = 11f
+                    setTextColor(Color.WHITE)
+                    setPadding(dp(4), dp(4), dp(4), dp(4))
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#1E293B"))
+                        cornerRadius = dp(6).toFloat()
+                        setStroke(dp(1), Color.parseColor("#475569"))
+                    }
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = dp(2); marginEnd = dp(2)
+                    }
+                    setOnClickListener {
+                        workingThresh = ((workingThresh + step).coerceIn(-10.0, 5.0) * 10.0).roundToInt() / 10.0
+                        threshValDisplay.text = String.format(StringsProvider.getLocale(workingLang), "%+.1f °C", workingThresh)
+                    }
+                }
+                threshRow.addView(b)
+            }
+        }
+
         fun refreshDialogTexts() {
             title.text = StringsProvider.t(workingLang, "settings_title")
             langLabel.text = StringsProvider.t(workingLang, "lang_label")
@@ -726,6 +798,9 @@ class MainActivity : Activity() {
             notifSub.text = StringsProvider.t(workingLang, "notif_sub")
             btnTestNotif.text = StringsProvider.t(workingLang, "btn_test_notif")
             btnSave.text = StringsProvider.t(workingLang, "btn_save")
+            threshLabel.text = StringsProvider.t(workingLang, "alert_thresh_title")
+            btnThreshReset.text = StringsProvider.t(workingLang, "alert_thresh_reset")
+            threshValDisplay.text = String.format(StringsProvider.getLocale(workingLang), "%+.1f °C", workingThresh)
             updatePrevForecastText()
             for (i in langItems.indices) {
                 val sel = (langItems[i].first == workingLang)
@@ -804,6 +879,10 @@ class MainActivity : Activity() {
         btnRow.addView(makeStepBtn("0°", null, true))
         btnRow.addView(makeStepBtn("+0.1°", +0.1))
         btnRow.addView(makeStepBtn("+0.5°", +0.5))
+        layout.addView(threshLabel)
+        layout.addView(threshValDisplay)
+        layout.addView(threshRow)
+
         layout.addView(btnRow)
         layout.addView(prevForecastBox)
 
@@ -1018,8 +1097,8 @@ class MainActivity : Activity() {
             val adjPot = day.rawMinPot + tempOffset
 
             val (badgeTxt, badgeBg, badgeStroke, tempColor) = when {
-                adjPot <= 0.0 -> listOf(tr("day_freeze"), "#450A0A", "#EF4444", "#F87171")
-                adjPot <= 2.5 -> listOf(tr("day_risk"), "#451A03", "#F97316", "#FB923C")
+                adjPot <= minOf(0.0, alertThreshold) -> listOf(tr("day_freeze"), "#450A0A", "#EF4444", "#F87171")
+                adjPot <= alertThreshold -> listOf(tr("day_risk"), "#451A03", "#F97316", "#FB923C")
                 else -> listOf(tr("day_safe"), "#052E16", "#22C55E", "#4ADE80")
             }
 
