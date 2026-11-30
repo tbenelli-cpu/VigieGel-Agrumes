@@ -119,6 +119,7 @@ class MainActivity : Activity() {
         currentLang = prefs.getString("lang", "fr") ?: "fr"
         currentCityName = tr("locating")
         loadFavorites()
+        if (notifEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { val am = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager; if (!am.canScheduleExactAlarms()) { try { startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:$packageName"))) } catch (_: Exception) {} } }
         FrostAlertReceiver.scheduleDailyCheck(this, notifEnabled, notifHour, notifMin)
 
         buildUI()
@@ -296,6 +297,7 @@ class MainActivity : Activity() {
             saveFavoritesToPrefs()
         }
         updateFavoritesUI()
+        if (notifEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { val am = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager; if (!am.canScheduleExactAlarms()) { try { startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:$packageName"))) } catch (_: Exception) {} } }
         FrostAlertReceiver.scheduleDailyCheck(this, notifEnabled, notifHour, notifMin)
         if (langChanged) applyStaticLabels()
         refreshDisplayedData()

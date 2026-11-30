@@ -33,6 +33,9 @@ class FrostAlertReceiver : BroadcastReceiver() {
         }
 
         val isTest = intent?.getBooleanExtra("is_test", false) ?: false
+        if (!isTest) {
+            scheduleDailyCheck(context, notifEnabled, notifHour, notifMin)
+        }
 
         val pendingResult = goAsync()
         Executors.newSingleThreadExecutor().execute {
@@ -161,12 +164,21 @@ class FrostAlertReceiver : BroadcastReceiver() {
                     add(Calendar.DAY_OF_YEAR, 1)
                 }
             }
-            am.setInexactRepeating(
-                AlarmManager.RTC_WAKEUP,
-                cal.timeInMillis,
-                AlarmManager.INTERVAL_DAY,
-                pi
-            )
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (am.canScheduleExactAlarms()) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                    } else {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                    }
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                }
+            } catch (_: SecurityException) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+            }
         }
 
         fun sendNotification(
