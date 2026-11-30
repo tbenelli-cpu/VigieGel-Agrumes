@@ -77,8 +77,13 @@ class FrostAlertReceiver : BroadcastReceiver() {
                 for (i in 0 until times.length()) {
                     val tStr = times.getString(i)
                     val hourNum = tStr.substringAfter("T").substringBefore(":").toIntOrNull() ?: 0
-                    val isTonight = (tStr.startsWith(todayStr) && hourNum >= 18) ||
-                            (tStr.startsWith(tomorrowStr) && hourNum <= 10)
+                    val nowHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                    val isTonight = if (nowHour < 9) {
+                        tStr.startsWith(todayStr) && hourNum in nowHour..10
+                    } else {
+                        (tStr.startsWith(todayStr) && hourNum >= 18) ||
+                                (tStr.startsWith(tomorrowStr) && hourNum <= 10)
+                    }
 
                     if (isTonight && !temps.isNull(i)) {
                         val raw2m = temps.getDouble(i)

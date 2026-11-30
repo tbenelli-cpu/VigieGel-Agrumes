@@ -1461,6 +1461,8 @@ class MainActivity : Activity() {
                 val clouds = hourly.getJSONArray("cloud_cover")
 
                 val cal = Calendar.getInstance()
+                val currentHour = cal.get(Calendar.HOUR_OF_DAY)
+                val isEarlyMorning = currentHour < 9
                 val sdfDate = SimpleDateFormat("yyyy-MM-dd", Locale.US)
                 val todayStr = sdfDate.format(cal.time)
                 cal.add(Calendar.DAY_OF_YEAR, 1)
@@ -1482,16 +1484,26 @@ class MainActivity : Activity() {
                             minTempTodayMorningHour = tStr.substringAfter("T")
                         }
                     }
-                    if (tStr.startsWith(tomorrowStr) && !temps.isNull(i)) {
+
+                    val hourNum = tStr.substringAfter("T").substringBefore(":").toIntOrNull() ?: 0
+                    val isTonightWindow = if (isEarlyMorning) {
+                        tStr.startsWith(todayStr) && hourNum in currentHour..10
+                    } else {
+                        (tStr.startsWith(todayStr) && hourNum >= 18) || (tStr.startsWith(tomorrowStr) && hourNum <= 10)
+                    }
+
+                    if (!temps.isNull(i)) {
                         val tVal = temps.getDouble(i)
-                        if (tVal < minTempTomorrow) {
+                        val matchTargetMin = if (isEarlyMorning) {
+                            isTonightWindow
+                        } else {
+                            tStr.startsWith(tomorrowStr)
+                        }
+                        if (matchTargetMin && tVal < minTempTomorrow) {
                             minTempTomorrow = tVal
                             minTempHour = tStr.substringAfter("T")
                         }
                     }
-
-                    val hourNum = tStr.substringAfter("T").substringBefore(":").toIntOrNull() ?: 0
-                    val isTonightWindow = (tStr.startsWith(todayStr) && hourNum >= 18) || (tStr.startsWith(tomorrowStr) && hourNum <= 10)
 
                     if (isTonightWindow && !temps.isNull(i)) {
                         val t2m = temps.getDouble(i)
