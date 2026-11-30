@@ -111,6 +111,15 @@ class FrostAlertReceiver : BroadcastReceiver() {
                     }
                 }
             } catch (_: Exception) {
+                val city = prefs.getString("city", "Mon jardin") ?: "Mon jardin"
+                val offset = ((prefs.getFloat("offset", 0.0f).toDouble() * 10.0).roundToInt() / 10.0)
+                if (prefs.contains("snap_pot") && prefs.contains("snap_cal")) {
+                    val cachedPot = prefs.getFloat("snap_pot", 10.0f).toDouble()
+                    val cachedCal = prefs.getFloat("snap_cal", 10.0f).toDouble()
+                    if ((notifEnabled && cachedPot <= alertThreshold) || isTest) {
+                        sendNotification(context, lang, city, cachedCal, cachedPot, "--h--", offset, isTest, alertThreshold)
+                    }
+                }
             } finally {
                 pendingResult.finish()
             }
@@ -165,14 +174,16 @@ class FrostAlertReceiver : BroadcastReceiver() {
                 }
             }
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (am.canScheduleExactAlarms()) {
-                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
-                    } else {
-                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
-                    }
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    val showIntent = Intent(context, MainActivity::class.java)
+                    val showPi = PendingIntent.getActivity(
+                        context, 2002, showIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    val alarmInfo = AlarmManager.AlarmClockInfo(cal.timeInMillis, showPi)
+                    am.setAlarmClock(alarmInfo, pi)
                 } else {
                     am.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
                 }
