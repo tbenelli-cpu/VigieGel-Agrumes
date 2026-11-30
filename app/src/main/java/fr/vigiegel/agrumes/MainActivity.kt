@@ -950,6 +950,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)).apply { bottomMargin = dp(12) }
             setOnClickListener {
                 requestNotificationPermissionIfNeeded()
+                alertThreshold = workingThresh
                 saveSettings(workingOffset, workingNotif, workingHour, workingMin, workingLang)
                 val testIntent = Intent(this@MainActivity, FrostAlertReceiver::class.java).apply {
                     action = "fr.vigiegel.agrumes.ACTION_CHECK_FROST"
@@ -969,6 +970,7 @@ class MainActivity : Activity() {
             }
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42))
             setOnClickListener {
+                alertThreshold = workingThresh
                 saveSettings(workingOffset, workingNotif, workingHour, workingMin, workingLang)
                 dialog.dismiss()
                 Toast.makeText(
