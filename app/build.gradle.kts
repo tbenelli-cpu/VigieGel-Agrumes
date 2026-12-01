@@ -5,9 +5,9 @@ plugins {
 
 android {
     namespace = "fr.vigiegel.agrumes"
-    compileSdk = 34
+    compileSdk = 36
 
-        signingConfigs {
+    signingConfigs {
         create("release") {
             storeFile = file("../vigiegel.keystore")
             storePassword = "vigiegel2026"
@@ -25,9 +25,9 @@ android {
     defaultConfig {
         applicationId = "fr.vigiegel.agrumes"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 24
-        versionName = "1.14"
+        targetSdk = 36
+        versionCode = 25
+        versionName = "1.14.1"
     }
 
     buildTypes {
@@ -36,8 +36,12 @@ android {
         }
         release {
             signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     compileOptions {

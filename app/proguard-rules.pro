@@ -1,0 +1,2 @@
+-keep class fr.vigiegel.agrumes.** { *; }
+-keepattributes SourceFile,LineNumberTable
