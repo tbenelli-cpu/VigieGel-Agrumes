@@ -9,10 +9,10 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("../vigiegel.keystore")
-            storePassword = "vigiegel2026"
+            storeFile = file("vigiegel.keystore")
+            storePassword = "vigiegel91"
             keyAlias = "vigiegel"
-            keyPassword = "vigiegel2026"
+            keyPassword = "vigiegel91"
         }
         getByName("debug") {
             storeFile = file("vigiegel.keystore")
