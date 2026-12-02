@@ -36,5 +36,17 @@
                 <action android:name="fr.vigiegel.agrumes.ACTION_CHECK_FROST" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".FrostWidgetProvider"
+            android:exported="true"
+            android:label="VigieGel 2x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="fr.vigiegel.agrumes.ACTION_WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/frost_widget_info" />
+        </receiver>
     </application>
 </manifest>

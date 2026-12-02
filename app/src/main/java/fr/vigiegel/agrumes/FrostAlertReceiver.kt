@@ -110,6 +110,7 @@ class FrostAlertReceiver : BroadcastReceiver() {
                         "19:00"
                     }
                     saveForecastSnapshot(context, tomorrowStr, city, snapTime, minRawAbri, minAbri, minPot)
+                    FrostWidgetProvider.triggerUpdate(context)
 
                     if ((notifEnabled && minPot <= alertThreshold) || isTest) {
                         sendNotification(context, lang, city, minAbri, minPot, minHour, offset, isTest, alertThreshold)

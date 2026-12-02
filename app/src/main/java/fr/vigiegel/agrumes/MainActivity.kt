@@ -580,7 +580,30 @@ class MainActivity : Activity() {
         root.addView(daysCard)
 
         scroll.addView(root)
+        scroll.clipToPadding = false
+        scroll.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val sysBars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                v.setPadding(sysBars.left, sysBars.top, sysBars.right, sysBars.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            insets
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.setSystemBarsAppearance(
+                0,
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+            )
+        }
         setContentView(scroll)
+        FrostWidgetProvider.triggerUpdate(this)
         applyStaticLabels()
         updateBadgeText()
         updateFavoritesUI()
