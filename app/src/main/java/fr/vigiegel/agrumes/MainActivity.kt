@@ -596,13 +596,15 @@ class MainActivity : Activity() {
             }
             insets
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.insetsController?.setSystemBarsAppearance(
-                0,
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-            )
-        }
         setContentView(scroll)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            scroll.post {
+                window.insetsController?.setSystemBarsAppearance(
+                    0,
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                )
+            }
+        }
         FrostWidgetProvider.triggerUpdate(this)
         applyStaticLabels()
         updateBadgeText()
