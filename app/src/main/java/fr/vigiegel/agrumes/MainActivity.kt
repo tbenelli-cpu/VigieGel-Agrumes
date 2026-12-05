@@ -696,6 +696,11 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             textSize = 12f
         }
+        val btnCancel = Button(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+        }
         val btnSave = Button(this).apply {
             setTextColor(Color.WHITE)
             textSize = 14f
@@ -824,6 +829,7 @@ class MainActivity : Activity() {
             timeTitle.text = StringsProvider.t(workingLang, "time_title")
             notifSub.text = StringsProvider.t(workingLang, "notif_sub")
             btnTestNotif.text = StringsProvider.t(workingLang, "btn_test_notif")
+            btnCancel.text = StringsProvider.t(workingLang, "btn_cancel")
             btnSave.text = StringsProvider.t(workingLang, "btn_save")
             threshLabel.text = StringsProvider.t(workingLang, "alert_thresh_title")
             btnThreshReset.text = StringsProvider.t(workingLang, "alert_thresh_reset")
@@ -990,24 +996,60 @@ class MainActivity : Activity() {
         layout.addView(btnTestNotif)
 
         val dialog = AlertDialog.Builder(this).setView(dialogScroll).create()
+        btnCancel.apply {
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#475569"))
+                cornerRadius = dp(10).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(6) }
+            setOnClickListener {
+                dialog.dismiss()
+            }
+        }
         btnSave.apply {
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#0D9488"))
                 cornerRadius = dp(10).toFloat()
             }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42))
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(6) }
             setOnClickListener {
                 alertThreshold = workingThresh
                 saveSettings(workingOffset, workingNotif, workingHour, workingMin, workingLang)
                 dialog.dismiss()
-                Toast.makeText(
-                    this@MainActivity,
-                    StringsProvider.t(workingLang, "toast_saved", workingOffset),
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(this@MainActivity, StringsProvider.t(workingLang, "toast_saved", workingOffset), Toast.LENGTH_SHORT).show()
             }
         }
-        layout.addView(btnSave)
+        val actionButtonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            addView(btnCancel)
+            addView(btnSave)
+        }
+        layout.addView(actionButtonsRow)
+
+        val pkgInfo = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+        } catch (_: Exception) { null }
+        val vName = pkgInfo?.versionName ?: "?"
+        val vCode = if (pkgInfo != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo.longVersionCode else @Suppress("DEPRECATION") pkgInfo.versionCode.toLong()
+        } else 0L
+        val versionFooter = TextView(this).apply {
+            text = "VigieGel Agrumes • v$vName ($vCode)"
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        layout.addView(versionFooter)
         refreshDialogTexts()
         dialog.show()
     }
