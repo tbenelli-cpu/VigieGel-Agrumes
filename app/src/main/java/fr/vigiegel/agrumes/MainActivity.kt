@@ -1039,6 +1039,18 @@ class MainActivity : Activity() {
         val vCode = if (pkgInfo != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pkgInfo.longVersionCode else @Suppress("DEPRECATION") pkgInfo.versionCode.toLong()
         } else 0L
+        val legalFooter = TextView(this).apply {
+            text = StringsProvider.t(workingLang, "legal_credits")
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        layout.addView(legalFooter)
+
         val versionFooter = TextView(this).apply {
             text = "VigieGel Agrumes • v$vName ($vCode)"
             setTextColor(Color.parseColor("#94A3B8"))
