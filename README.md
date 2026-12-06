@@ -31,3 +31,9 @@ Application Android gratuite (sans publicité, sans compte et sans collecte de d
 ## 🔒 Confidentialité
 
 Toutes les préférences (lieux favoris, étalonnage local, heure d'alerte) sont stockées **uniquement en local sur votre smartphone**. Les coordonnées GPS ou le nom de la commune recherchée sont uniquement transmis de manière anonyme à l'API météo [Open-Meteo](https://open-meteo.com/) pour récupérer les prévisions.
+
+## Sources des données & Mentions légales
+
+- **Données météorologiques :** [Météo-France](https://meteofrance.com/) — modèles **AROME** et **ARPEGE**, diffusés sous [Licence Ouverte / Open Licence v2.0 (Etalab)](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+- **API de diffusion :** [Open-Meteo.com](https://open-meteo.com/), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Avertissement :** *VigieGel Agrumes* est une application indépendante et n'est pas affiliée à Météo-France. Les températures minimales calculées sur les pots sont des estimations indicatives de refroidissement radiatif et ne remplacent pas la vigilance météorologique officielle.
