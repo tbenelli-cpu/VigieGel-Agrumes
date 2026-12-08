@@ -247,6 +247,8 @@ class FrostAlertReceiver : BroadcastReceiver() {
             builder.setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle(title)
                 .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setCategory(Notification.CATEGORY_ALARM)
                 .setContentIntent(contentPi)
                 .setAutoCancel(true)
 
