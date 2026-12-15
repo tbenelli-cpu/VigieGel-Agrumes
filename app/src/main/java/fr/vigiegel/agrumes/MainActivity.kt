@@ -1052,7 +1052,7 @@ class MainActivity : Activity() {
         layout.addView(legalFooter)
 
         val versionFooter = TextView(this).apply {
-            text = "VigieGel Agrumes • v$vName ($vCode)"
+            text = "VigieGel Agrumes • v$vName ($vCode) — © Thierry Benelli"
             setTextColor(Color.parseColor("#94A3B8"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.CENTER

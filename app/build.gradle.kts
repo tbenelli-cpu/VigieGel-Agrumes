@@ -26,8 +26,8 @@ android {
         applicationId = "fr.vigiegel.agrumes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "1.15.5"
+        versionCode = 32
+        versionName = "1.15.6"
     }
 
     buildTypes {

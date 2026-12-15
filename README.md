@@ -37,3 +37,7 @@ Toutes les préférences (lieux favoris, étalonnage local, heure d'alerte) sont
 - **Données météorologiques :** [Météo-France](https://meteofrance.com/) — modèles **AROME** et **ARPEGE**, diffusés sous [Licence Ouverte / Open Licence v2.0 (Etalab)](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
 - **API de diffusion :** [Open-Meteo.com](https://open-meteo.com/), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Avertissement :** *VigieGel Agrumes* est une application indépendante et n'est pas affiliée à Météo-France. Les températures minimales calculées sur les pots sont des estimations indicatives de refroidissement radiatif et ne remplacent pas la vigilance météorologique officielle.
+
+## Auteur
+
+Conception et développement : **Thierry Benelli** — © 2026 Thierry Benelli.
