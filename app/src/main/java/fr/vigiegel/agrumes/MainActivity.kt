@@ -74,6 +74,11 @@ class MainActivity : Activity() {
     private var notifHour = 18
     private var notifMin = 0
     private var alertThreshold = 2.0
+    private var windNotifEnabled = false
+    private var windAlertThreshold = 60
+
+    data class RawWindPoint(val timeStr: String, val wind: Double, val gust: Double, val dirDeg: Int)
+    private var rawTomorrowWindPoints = listOf<RawWindPoint>()
     private var currentLang = "fr"
 
     data class FavoritePlace(val label: String, val lat: Double, val lon: Double, var offset: Double)
@@ -116,6 +121,8 @@ class MainActivity : Activity() {
         notifHour = prefs.getInt("notif_hour", 18)
         notifMin = prefs.getInt("notif_min", 0)
         alertThreshold = ((prefs.getFloat("alert_threshold", 2.0f).toDouble() * 10.0).roundToInt() / 10.0)
+        windNotifEnabled = prefs.getBoolean("wind_notif_enabled", false)
+        windAlertThreshold = prefs.getInt("wind_alert_threshold", 60)
         currentLang = prefs.getString("lang", "fr") ?: "fr"
         currentCityName = tr("locating")
         loadFavorites()
@@ -290,6 +297,8 @@ class MainActivity : Activity() {
             .putInt("notif_hour", notifHour)
             .putInt("notif_min", notifMin)
             .putFloat("alert_threshold", alertThreshold.toFloat())
+            .putBoolean("wind_notif_enabled", windNotifEnabled)
+            .putInt("wind_alert_threshold", windAlertThreshold)
             .putString("lang", currentLang)
             .apply()
         findMatchingFavorite(currentCityName, currentLat, currentLon)?.let {
@@ -513,8 +522,11 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(4))
         }
         windMaxText = TextView(this).apply {
-            setTextColor(Color.parseColor("#CBD5E1"))
-            textSize = 13f
+            setTextColor(Color.parseColor("#38BDF8"))
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(4), 0, dp(2))
+            setOnClickListener { openWindDetailsDialog() }
         }
         mainCard.addView(labelMinTitle)
         mainCard.addView(tempMinText)
@@ -615,6 +627,7 @@ class MainActivity : Activity() {
         val parts = mutableListOf<String>()
         if (tempOffset != 0.0) parts.add(tr("badge_cal", tempOffset))
         if (notifEnabled) { if (alertThreshold != 2.0) parts.add(tr("badge_alert_thresh", fmtTime(notifHour, notifMin), alertThreshold)) else parts.add(tr("badge_alert", fmtTime(notifHour, notifMin))) }
+        if (windNotifEnabled) parts.add(tr("badge_wind_alert", windAlertThreshold))
         if (parts.isEmpty()) {
             badgeCalibrationText.visibility = View.GONE
         } else {
@@ -920,6 +933,81 @@ class MainActivity : Activity() {
         layout.addView(threshValDisplay)
         layout.addView(threshRow)
 
+        var workingWindNotif = windNotifEnabled
+        var workingWindThresh = windAlertThreshold
+
+        val chkWindNotif = CheckBox(this).apply {
+            text = StringsProvider.t(workingLang, "chk_wind_notif")
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            isChecked = workingWindNotif
+            setOnCheckedChangeListener { _, isChecked ->
+                workingWindNotif = isChecked
+                if (isChecked) requestNotificationPermissionIfNeeded()
+            }
+        }
+        val windThreshLabel = TextView(this).apply {
+            text = StringsProvider.t(workingLang, "wind_thresh_title")
+            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = 13f
+            setPadding(0, dp(6), 0, dp(2))
+        }
+        val windThreshVal = TextView(this).apply {
+            text = "$workingWindThresh km/h"
+            setTextColor(Color.parseColor("#38BDF8"))
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        val windThreshRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+        }
+        val btnWindReset = Button(this).apply {
+            text = StringsProvider.t(workingLang, "wind_thresh_reset")
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#334155"))
+                cornerRadius = dp(6).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f).apply { marginStart = dp(2); marginEnd = dp(2) }
+            setOnClickListener {
+                workingWindThresh = 60
+                windThreshVal.text = "$workingWindThresh km/h"
+            }
+        }
+        listOf(-10, -5, 0, 5, 10).forEach { step ->
+            if (step == 0) {
+                windThreshRow.addView(btnWindReset)
+            } else {
+                windThreshRow.addView(Button(this).apply {
+                    text = if (step > 0) "+$step" else "$step"
+                    textSize = 11f
+                    setTextColor(Color.WHITE)
+                    setPadding(dp(4), dp(4), dp(4), dp(4))
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#1E293B"))
+                        cornerRadius = dp(6).toFloat()
+                        setStroke(dp(1), Color.parseColor("#475569"))
+                    }
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(2); marginEnd = dp(2) }
+                    setOnClickListener {
+                        workingWindThresh = (workingWindThresh + step).coerceIn(30, 140)
+                        windThreshVal.text = "$workingWindThresh km/h"
+                    }
+                })
+            }
+        }
+        layout.addView(chkWindNotif)
+        layout.addView(windThreshLabel)
+        layout.addView(windThreshVal)
+        layout.addView(windThreshRow)
+
         val sep = View(this).apply {
             setBackgroundColor(Color.parseColor("#334155"))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
@@ -984,6 +1072,8 @@ class MainActivity : Activity() {
             setOnClickListener {
                 requestNotificationPermissionIfNeeded()
                 alertThreshold = workingThresh
+                windNotifEnabled = workingWindNotif
+                windAlertThreshold = workingWindThresh
                 saveSettings(workingOffset, workingNotif, workingHour, workingMin, workingLang)
                 val testIntent = Intent(this@MainActivity, FrostAlertReceiver::class.java).apply {
                     action = "fr.vigiegel.agrumes.ACTION_CHECK_FROST"
@@ -1014,6 +1104,8 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(6) }
             setOnClickListener {
                 alertThreshold = workingThresh
+                windNotifEnabled = workingWindNotif
+                windAlertThreshold = workingWindThresh
                 saveSettings(workingOffset, workingNotif, workingHour, workingMin, workingLang)
                 dialog.dismiss()
                 Toast.makeText(this@MainActivity, StringsProvider.t(workingLang, "toast_saved", workingOffset), Toast.LENGTH_SHORT).show()
@@ -1073,6 +1165,184 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun degToCardinal(deg: Int): String {
+        val dirs = arrayOf("N", "NE", "E", "SE", "S", "SO", "O", "NO")
+        return dirs[((deg + 22) % 360) / 45]
+    }
+
+    private fun openWindDetailsDialog() {
+        if (rawTomorrowWindPoints.isEmpty()) return
+        val maxWind = rawTomorrowWindPoints.maxOf { it.wind }.roundToInt()
+        val maxGustPt = rawTomorrowWindPoints.maxBy { it.gust }
+        val maxGustVal = maxOf(maxGustPt.gust, 1.0)
+
+        val scroll = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0F172A")) }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = dp(16)
+            setPadding(pad, pad, pad, pad)
+        }
+        scroll.addView(box)
+
+        box.addView(TextView(this).apply {
+            text = tr(if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 9) "wind_dialog_title_today" else "wind_dialog_title")
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        box.addView(TextView(this).apply {
+            text = tr("wind_dialog_sub", maxWind, maxGustPt.gust.roundToInt(), maxGustPt.timeStr)
+            setTextColor(Color.parseColor("#38BDF8"))
+            textSize = 14f
+            setPadding(0, dp(4), 0, dp(12))
+        })
+
+        // Graphique horizontal des 8 heures les plus venteuses (remises dans l'ordre chronologique)
+        val top8 = rawTomorrowWindPoints
+            .sortedByDescending { it.gust }
+            .take(8)
+            .sortedBy { it.timeStr }
+
+        val chartCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E293B"))
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), Color.parseColor("#334155"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(14) }
+        }
+        chartCard.addView(TextView(this).apply {
+            text = "📊 8h les plus venteuses (rafales km/h)"
+            setTextColor(Color.parseColor("#F8FAFC"))
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 0, dp(8))
+        })
+
+        for (pt in top8) {
+            val gInt = pt.gust.roundToInt()
+            val barColor = when {
+                gInt >= windAlertThreshold -> "#EF4444"
+                gInt >= windAlertThreshold - 15 -> "#F97316"
+                else -> "#22C55E"
+            }
+            val ratio = (pt.gust / maxGustVal).toFloat().coerceIn(0.08f, 1f)
+
+            val bRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(3), 0, dp(3))
+            }
+            bRow.addView(TextView(this).apply {
+                text = pt.timeStr.substringBefore(":") + "h"
+                setTextColor(Color.parseColor("#CBD5E1"))
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                layoutParams = LinearLayout.LayoutParams(dp(36), ViewGroup.LayoutParams.WRAP_CONTENT)
+            })
+            val barTrack = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(0, dp(16), 1f).apply {
+                    marginStart = dp(6)
+                    marginEnd = dp(8)
+                }
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#0F172A"))
+                    cornerRadius = dp(6).toFloat()
+                }
+            }
+            barTrack.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, ratio)
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(barColor))
+                    cornerRadius = dp(6).toFloat()
+                }
+            })
+            if (ratio < 1f) {
+                barTrack.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - ratio)
+                })
+            }
+            bRow.addView(barTrack)
+            bRow.addView(TextView(this).apply {
+                text = "$gInt km/h"
+                setTextColor(Color.parseColor(barColor))
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT)
+            })
+            chartCard.addView(bRow)
+        }
+        box.addView(chartCard)
+
+        // Détail heure par heure avec police agrandie
+        for (pt in rawTomorrowWindPoints) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(6), 0, dp(6))
+            }
+            val tvH = TextView(this).apply {
+                text = pt.timeStr
+                setTextColor(Color.parseColor("#CBD5E1"))
+                textSize = 15f
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f)
+            }
+            val tvW = TextView(this).apply {
+                text = "${pt.wind.roundToInt()} km/h"
+                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 15f
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val gInt = pt.gust.roundToInt()
+            val tvG = TextView(this).apply {
+                text = "Raf. $gInt km/h"
+                setTextColor(
+                    when {
+                        gInt >= windAlertThreshold -> Color.parseColor("#F87171")
+                        gInt >= windAlertThreshold - 15 -> Color.parseColor("#FB923C")
+                        else -> Color.parseColor("#4ADE80")
+                    }
+                )
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f)
+            }
+            val tvDir = TextView(this).apply {
+                text = degToCardinal(pt.dirDeg)
+                setTextColor(Color.parseColor("#38BDF8"))
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.5f)
+            }
+            row.addView(tvH)
+            row.addView(tvW)
+            row.addView(tvG)
+            row.addView(tvDir)
+            box.addView(row)
+        }
+
+        val dialog = AlertDialog.Builder(this).setView(scroll).create()
+        box.addView(Button(this).apply {
+            text = tr("wind_dialog_close")
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#334155"))
+                cornerRadius = dp(8).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(12) }
+            setOnClickListener { dialog.dismiss() }
+        })
+        dialog.show()
+    }
+
     private fun refreshDisplayedData() {
         updateBadgeText()
         updateFavoritesUI()
@@ -1101,7 +1371,8 @@ class MainActivity : Activity() {
         }
         radiativeMinText.text = tr("radiative_pot", minRadiativePot)
         hoursBelowZeroText.text = tr("hours_below_zero", hoursUnderZero)
-        windMaxText.text = tr("wind_max", maxNightGust.roundToInt())
+        val maxDayGust = rawTomorrowWindPoints.maxOfOrNull { it.gust } ?: maxNightGust
+        val isWindToday = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 9; windMaxText.text = tr(if (isWindToday) "wind_day_max_today" else "wind_day_max", maxDayGust.roundToInt())
 
         when {
             minRadiativePot > 3.0 -> {
@@ -1511,7 +1782,7 @@ class MainActivity : Activity() {
                 val apiUrl = String.format(
                     Locale.US,
                     "https://api.open-meteo.com/v1/meteofrance?latitude=%.4f&longitude=%.4f" +
-                            "&current=temperature_2m&hourly=temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,cloud_cover" +
+                            "&current=temperature_2m&hourly=temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover" +
                             "&daily=temperature_2m_min,temperature_2m_max&timezone=auto&forecast_days=7",
                     lat, lon
                 )
@@ -1537,6 +1808,8 @@ class MainActivity : Activity() {
                 val temps = hourly.getJSONArray("temperature_2m")
                 val winds = hourly.getJSONArray("wind_speed_10m")
                 val gusts = hourly.getJSONArray("wind_gusts_10m")
+                val windDirs = hourly.optJSONArray("wind_direction_10m")
+                val tomorrowWindPts = mutableListOf<RawWindPoint>()
                 val clouds = hourly.getJSONArray("cloud_cover")
 
                 val cal = Calendar.getInstance()
@@ -1573,15 +1846,19 @@ class MainActivity : Activity() {
 
                     if (!temps.isNull(i)) {
                         val tVal = temps.getDouble(i)
-                        val matchTargetMin = if (isEarlyMorning) {
-                            isTonightWindow
-                        } else {
-                            tStr.startsWith(tomorrowStr)
-                        }
+                        val matchTargetMin = isTonightWindow
                         if (matchTargetMin && tVal < minTempTomorrow) {
                             minTempTomorrow = tVal
                             minTempHour = tStr.substringAfter("T")
                         }
+                    }
+
+                    val windTargetDate = if (isEarlyMorning) todayStr else tomorrowStr
+                    if (tStr.startsWith(windTargetDate) && (!isEarlyMorning || hourNum >= currentHour)) {
+                        val wVal = if (!winds.isNull(i)) winds.getDouble(i) else 0.0
+                        val gVal = if (!gusts.isNull(i)) gusts.getDouble(i) else wVal
+                        val dVal = if (windDirs != null && !windDirs.isNull(i)) windDirs.getInt(i) else 0
+                        tomorrowWindPts.add(RawWindPoint(tStr.substringAfter("T"), wVal, gVal, dVal))
                     }
 
                     if (isTonightWindow && !temps.isNull(i)) {
@@ -1707,6 +1984,7 @@ class MainActivity : Activity() {
                     rawMinTempTomorrow = minTempTomorrow
                     rawMinTempHour = minTempHour
                     rawNightPoints = nightPoints
+                    rawTomorrowWindPoints = tomorrowWindPts
                     rawMultiDays = multiDays
                     val timeNow = SimpleDateFormat("HH:mm", loc()).format(Date())
                     statusText.text = tr("status_updated", label, timeNow)

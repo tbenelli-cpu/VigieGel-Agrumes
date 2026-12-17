@@ -80,7 +80,23 @@ object StringsProvider {
         "notif_watch" to "⚠️ Vigilance Gelée Blanche (%s)",
         "notif_test_ok" to "✅ Test VigieGel (%s) : Nuit sûre",
         "notif_offset_tag" to " (étalonné %+.1f°C)",
-        "notif_body" to "Min demain : %.1f°C vers %s | Pots : %.1f°C%s"
+        "notif_body" to "Min demain : %.1f°C vers %s | Pots : %.1f°C%s",
+        "wind_day_max" to "💨 Rafales max demain : %d km/h  •  Visualiser le vent ➔",
+        "wind_day_max_today" to "💨 Rafales max aujourd'hui : %d km/h  •  Visualiser le vent ➔",
+        "wind_dialog_title_today" to "💨 Vent & Rafales aujourd'hui",
+        "wind_notif_body_today" to "Rafales prévues aujourd'hui jusqu'à %d km/h vers %s (vent moyen max : %d km/h).",
+        "wind_dialog_title" to "💨 Vent & Rafales demain",
+        "wind_dialog_sub" to "Max vent : %d km/h • Rafale max : %d km/h vers %s",
+        "wind_dialog_close" to "Fermer",
+        "chk_wind_notif" to "💨 Activer l'alerte rafales de vent (lendemain)",
+        "wind_thresh_title" to "💨 Seuil d'alerte rafales (km/h) :",
+        "wind_thresh_reset" to "Défaut (60)",
+        "badge_wind_alert" to "💨 Vent ≥ %d km/h",
+        "wind_notif_channel_name" to "Alertes Vent Agrumes",
+        "wind_notif_channel_desc" to "Notification en cas de fortes rafales prévues le lendemain",
+        "wind_notif_title" to "💨 ALERTE RAFALES (%s)",
+        "wind_notif_test_ok" to "✅ Test Vent (%s) : Vent modéré",
+        "wind_notif_body" to "Rafales prévues demain jusqu'à %d km/h vers %s (vent moyen max : %d km/h)."
     )
 
     private val itMap = mapOf(
@@ -144,7 +160,23 @@ object StringsProvider {
         "notif_watch" to "⚠️ Attenzione Brina (%s)",
         "notif_test_ok" to "✅ Test VigieGel (%s): Notte sicura",
         "notif_offset_tag" to " (calibrato %+.1f°C)",
-        "notif_body" to "Min domani: %.1f°C verso le %s | Vasi: %.1f°C%s"
+        "notif_body" to "Min domani: %.1f°C verso le %s | Vasi: %.1f°C%s",
+        "wind_day_max" to "💨 Raffiche max domani: %d km/h  •  Visualizza vento ➔",
+        "wind_day_max_today" to "💨 Raffiche max oggi: %d km/h  •  Visualizza vento ➔",
+        "wind_dialog_title_today" to "💨 Vento e raffiche oggi",
+        "wind_notif_body_today" to "Raffiche previste oggi fino a %d km/h verso le %s (vento medio max: %d km/h).",
+        "wind_dialog_title" to "💨 Vento e raffiche domani",
+        "wind_dialog_sub" to "Max vento: %d km/h • Raffica max: %d km/h verso le %s",
+        "wind_dialog_close" to "Chiudi",
+        "chk_wind_notif" to "💨 Attiva l'avviso raffiche di vento (domani)",
+        "wind_thresh_title" to "💨 Soglia allerta raffiche (km/h):",
+        "wind_thresh_reset" to "Default (60)",
+        "badge_wind_alert" to "💨 Vento ≥ %d km/h",
+        "wind_notif_channel_name" to "Allerte Vento Agrumi",
+        "wind_notif_channel_desc" to "Notifica in caso di forti raffiche previste domani",
+        "wind_notif_title" to "💨 ALLERTA RAFFICHE (%s)",
+        "wind_notif_test_ok" to "✅ Test Vento (%s): Vento moderato",
+        "wind_notif_body" to "Raffiche previste domani fino a %d km/h verso le %s (vento medio max: %d km/h)."
     )
 
     private val enMap = mapOf(
@@ -208,6 +240,22 @@ object StringsProvider {
         "notif_watch" to "⚠️ Light Frost Watch (%s)",
         "notif_test_ok" to "✅ VigieGel Test (%s): Safe night",
         "notif_offset_tag" to " (offset %+.1f°C)",
-        "notif_body" to "Tomorrow min: %.1f°C around %s | Pots: %.1f°C%s"
+        "notif_body" to "Tomorrow min: %.1f°C around %s | Pots: %.1f°C%s",
+        "wind_day_max" to "💨 Tomorrow max gusts: %d km/h  •  View wind ➔",
+        "wind_day_max_today" to "💨 Today max gusts: %d km/h  •  View wind ➔",
+        "wind_dialog_title_today" to "💨 Wind & Gusts today",
+        "wind_notif_body_today" to "Gusts expected today up to %d km/h around %s (max avg wind: %d km/h).",
+        "wind_dialog_title" to "💨 Wind & Gusts tomorrow",
+        "wind_dialog_sub" to "Max wind: %d km/h • Max gust: %d km/h around %s",
+        "wind_dialog_close" to "Close",
+        "chk_wind_notif" to "💨 Enable wind gust alert (tomorrow)",
+        "wind_thresh_title" to "💨 Gust alert threshold (km/h):",
+        "wind_thresh_reset" to "Default (60)",
+        "badge_wind_alert" to "💨 Wind ≥ %d km/h",
+        "wind_notif_channel_name" to "Citrus Wind Alerts",
+        "wind_notif_channel_desc" to "Notification when strong wind gusts are forecast tomorrow",
+        "wind_notif_title" to "💨 WIND GUST ALERT (%s)",
+        "wind_notif_test_ok" to "✅ Wind Test (%s): Moderate wind",
+        "wind_notif_body" to "Gusts expected tomorrow up to %d km/h around %s (max avg wind: %d km/h)."
     )
 }

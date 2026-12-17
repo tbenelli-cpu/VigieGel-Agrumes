@@ -26,6 +26,8 @@ class FrostAlertReceiver : BroadcastReceiver() {
         val notifMin = prefs.getInt("notif_min", 0)
         val alertThreshold = ((prefs.getFloat("alert_threshold", 2.0f).toDouble() * 10.0).roundToInt() / 10.0)
         val lang = prefs.getString("lang", "fr") ?: "fr"
+        val windNotifEnabled = prefs.getBoolean("wind_notif_enabled", false)
+        val windAlertThreshold = prefs.getInt("wind_alert_threshold", 60)
 
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
             scheduleDailyCheck(context, notifEnabled, notifHour, notifMin)
@@ -48,7 +50,7 @@ class FrostAlertReceiver : BroadcastReceiver() {
                 val apiUrl = String.format(
                     Locale.US,
                     "https://api.open-meteo.com/v1/meteofrance?latitude=%.4f&longitude=%.4f" +
-                            "&hourly=temperature_2m,wind_speed_10m,cloud_cover&timezone=auto&forecast_days=2",
+                            "&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover&timezone=auto&forecast_days=2",
                     lat, lon
                 )
                 val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
@@ -61,6 +63,7 @@ class FrostAlertReceiver : BroadcastReceiver() {
                 val times = hourly.getJSONArray("time")
                 val temps = hourly.getJSONArray("temperature_2m")
                 val winds = hourly.getJSONArray("wind_speed_10m")
+                val gusts = hourly.getJSONArray("wind_gusts_10m")
                 val clouds = hourly.getJSONArray("cloud_cover")
 
                 val cal = Calendar.getInstance()
@@ -74,6 +77,10 @@ class FrostAlertReceiver : BroadcastReceiver() {
                 var minPot = Double.MAX_VALUE
                 var minHour = "--h--"
 
+                var maxGustTomorrow = 0.0
+                var maxWindTomorrow = 0.0
+                var maxGustHourTomorrow = "--h--"
+
                 for (i in 0 until times.length()) {
                     val tStr = times.getString(i)
                     val hourNum = tStr.substringAfter("T").substringBefore(":").toIntOrNull() ?: 0
@@ -83,6 +90,16 @@ class FrostAlertReceiver : BroadcastReceiver() {
                     } else {
                         (tStr.startsWith(todayStr) && hourNum >= 18) ||
                                 (tStr.startsWith(tomorrowStr) && hourNum <= 10)
+                    }
+
+                    val windVal = if (!winds.isNull(i)) winds.getDouble(i) else 0.0
+                    val gustVal = if (!gusts.isNull(i)) gusts.getDouble(i) else windVal
+                    val windTargetDate = if (nowHour < 9) todayStr else tomorrowStr; if (tStr.startsWith(windTargetDate) && (nowHour >= 9 || hourNum >= nowHour)) {
+                        if (windVal > maxWindTomorrow) maxWindTomorrow = windVal
+                        if (gustVal > maxGustTomorrow) {
+                            maxGustTomorrow = gustVal
+                            maxGustHourTomorrow = tStr.substringAfter("T")
+                        }
                     }
 
                     if (isTonight && !temps.isNull(i)) {
@@ -116,6 +133,17 @@ class FrostAlertReceiver : BroadcastReceiver() {
                         sendNotification(context, lang, city, minAbri, minPot, minHour, offset, isTest, alertThreshold)
                     }
                 }
+
+                if ((windNotifEnabled && maxGustTomorrow >= windAlertThreshold) || (isTest && windNotifEnabled)) {
+                    sendWindNotification(
+                        context, lang, city,
+                        maxGustTomorrow.roundToInt(),
+                        maxWindTomorrow.roundToInt(),
+                        maxGustHourTomorrow,
+                        windAlertThreshold,
+                        isTest
+                    )
+                }
             } catch (_: Exception) {
                 val city = prefs.getString("city", "Mon jardin") ?: "Mon jardin"
                 val offset = ((prefs.getFloat("offset", 0.0f).toDouble() * 10.0).roundToInt() / 10.0)
@@ -134,6 +162,7 @@ class FrostAlertReceiver : BroadcastReceiver() {
 
     companion object {
         private const val CHANNEL_ID = "vigiegel_alert_channel"
+        private const val WIND_CHANNEL_ID = "vigiegel_wind_channel"
 
         fun saveForecastSnapshot(
             context: Context,
@@ -165,8 +194,6 @@ class FrostAlertReceiver : BroadcastReceiver() {
             )
             am.cancel(pi)
 
-            // Si l'alerte est activée : exécution à l'heure choisie (notification + sauvegarde)
-            // Si l'alerte est désactivée : exécution silencieuse à 19h00 pour figer la prévision de référence
             val targetHour = if (enabled) hourOfDay else 19
             val targetMinute = if (enabled) minute else 0
 
@@ -253,6 +280,59 @@ class FrostAlertReceiver : BroadcastReceiver() {
                 .setAutoCancel(true)
 
             nm.notify(if (isTest) 3002 else 3001, builder.build())
+        }
+
+        fun sendWindNotification(
+            context: Context,
+            lang: String,
+            city: String,
+            maxGust: Int,
+            maxWind: Int,
+            maxHour: String,
+            threshold: Int,
+            isTest: Boolean
+        ) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    WIND_CHANNEL_ID,
+                    StringsProvider.t(lang, "wind_notif_channel_name"),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = StringsProvider.t(lang, "wind_notif_channel_desc")
+                }
+                nm.createNotificationChannel(channel)
+            }
+
+            val openIntent = Intent(context, MainActivity::class.java)
+            val contentPi = PendingIntent.getActivity(
+                context, 1, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val title = if (maxGust >= threshold) {
+                StringsProvider.t(lang, "wind_notif_title", city)
+            } else {
+                StringsProvider.t(lang, "wind_notif_test_ok", city)
+            }
+            val bodyKey = if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 9) "wind_notif_body_today" else "wind_notif_body"; val body = StringsProvider.t(lang, bodyKey, maxGust, maxHour, maxWind)
+
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(context, WIND_CHANNEL_ID)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(context)
+            }
+
+            builder.setSmallIcon(R.drawable.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setContentIntent(contentPi)
+                .setAutoCancel(true)
+
+            nm.notify(if (isTest) 3004 else 3003, builder.build())
         }
     }
 }
