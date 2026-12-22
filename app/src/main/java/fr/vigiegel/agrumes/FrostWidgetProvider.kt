@@ -53,7 +53,6 @@ class FrostWidgetProvider : AppWidgetProvider() {
             val city = prefs.getString("widget_city", prefs.getString("city", "VigieGel")) ?: "VigieGel"
             val minTemp = prefs.getFloat("widget_min_temp", Float.NaN)
             val minHour = prefs.getString("widget_min_hour", "--:--") ?: "--:--"
-            val threshold = ((prefs.getFloat("alert_threshold", 2.0f).toDouble() * 10.0).roundToInt() / 10.0)
 
             val views = RemoteViews(context.packageName, R.layout.widget_frost_2x1)
             views.setTextViewText(R.id.widget_city, city)
@@ -64,8 +63,8 @@ class FrostWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_hour, minHour)
 
                 val bgRes = when {
-                    tVal <= threshold -> R.drawable.widget_bg_red
-                    tVal <= threshold + 2.0 -> R.drawable.widget_bg_orange
+                    tVal <= 0.0 -> R.drawable.widget_bg_red
+                    tVal <= 2.0 -> R.drawable.widget_bg_orange
                     else -> R.drawable.widget_bg_green
                 }
                 views.setInt(R.id.widget_root, "setBackgroundResource", bgRes)
